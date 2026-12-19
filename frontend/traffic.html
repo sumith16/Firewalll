@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Traffic Generator — CyberShield SOC</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-wrapper">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Real-Time Traffic Generator Controls</span>
+              <div class="card-subtitle">Generate continuous normal, random, or simulated attack traffic across the enterprise network.</div>
+            </div>
+            <span id="trafficStateBadge" class="badge badge-muted">IDLE</span>
+          </div>
+
+          <div class="form-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr));align-items:end;">
+            <div class="form-group">
+              <label for="trafficProfile">Traffic Profile</label>
+              <select id="trafficProfile" data-admin-only>
+                <option value="mixed" selected>Mixed (Normal + Attacks)</option>
+                <option value="normal">Normal Enterprise Traffic</option>
+                <option value="attack">Attack Flood Traffic</option>
+                <option value="random">Random TCP / UDP / ICMP</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="trafficSpeed">Simulation Speed</label>
+              <select id="trafficSpeed" data-admin-only>
+                <option value="low">Low (1.8s interval)</option>
+                <option value="medium" selected>Medium (0.95s interval)</option>
+                <option value="high">High (0.45s interval)</option>
+                <option value="attack">Attack Mode (0.35s burst)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="trafficAttackToggle">Attack Injection</label>
+              <select id="trafficAttackToggle" data-admin-only>
+                <option value="true" selected>Enabled (Port Scan / SSH / SQLi)</option>
+                <option value="false">Disabled (Normal Only)</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;flex-direction:row;gap:8px;">
+              <button id="startTrafficBtn" class="btn btn-success" style="flex:1;" data-admin-only>Start</button>
+              <button id="stopTrafficBtn" class="btn btn-danger" style="flex:1;" data-admin-only>Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card cyan">
+            <div class="kpi-label">Total Packets</div>
+            <div class="kpi-value" id="trTotal">0</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Allowed</div>
+            <div class="kpi-value" id="trAllowed" style="color:var(--green);">0</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-label">Blocked</div>
+            <div class="kpi-value" id="trBlocked" style="color:var(--red);">0</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Alerts Raised</div>
+            <div class="kpi-value" id="trAlerts" style="color:var(--orange);">0</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="grid-template-columns:1.6fr 1fr;">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Live Packet Stream</span>
+              <span class="badge badge-info">Auto-Updating</span>
+            </div>
+            <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Packet</th>
+                    <th>Source → Destination</th>
+                    <th>Proto</th>
+                    <th>Decision</th>
+                    <th>Risk</th>
+                    <th>Matched Rule</th>
+                  </tr>
+                </thead>
+                <tbody id="trafficStreamBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Live Protocol &amp; Throughput</span>
+            </div>
+            <div class="chart-box" style="height:340px;">
+              <canvas id="trafficLiveChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/traffic.js"></script>
+</body>
+</html>

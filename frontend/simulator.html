@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Packet Simulator — CyberShield SOC</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-wrapper">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <div class="grid-2" style="align-items:start;">
+          <!-- Left: Packet Builder Form & Presets -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <span class="card-title">TCP/IP Packet Crafting Console</span>
+                <div class="card-subtitle">Craft a custom packet or load one of the 10 preset security test cases.</div>
+              </div>
+              <button id="scapySampleBtn" class="btn btn-outline btn-sm" title="Optional passive Scapy check">Scapy Check</button>
+            </div>
+
+            <form id="packetForm">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="pktSrcIp">Source IPv4 Address *</label>
+                  <input type="text" id="pktSrcIp" value="192.168.1.60" required />
+                </div>
+                <div class="form-group">
+                  <label for="pktDstIp">Destination IPv4 Address *</label>
+                  <input type="text" id="pktDstIp" value="192.168.1.10" required />
+                </div>
+                <div class="form-group">
+                  <label for="pktProtocol">Protocol *</label>
+                  <select id="pktProtocol">
+                    <option value="TCP">TCP</option>
+                    <option value="UDP">UDP</option>
+                    <option value="ICMP">ICMP</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pktDirection">Direction *</label>
+                  <select id="pktDirection">
+                    <option value="INBOUND">INBOUND</option>
+                    <option value="OUTBOUND">OUTBOUND</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pktSrcPort">Source Port (0–65535)</label>
+                  <input type="number" id="pktSrcPort" min="0" max="65535" value="52100" />
+                </div>
+                <div class="form-group">
+                  <label for="pktDstPort">Destination Port (0–65535)</label>
+                  <input type="number" id="pktDstPort" min="0" max="65535" value="80" />
+                </div>
+                <div class="form-group">
+                  <label for="pktSize">Packet Size (bytes)</label>
+                  <input type="number" id="pktSize" min="20" max="65535" value="512" />
+                </div>
+                <div class="form-group">
+                  <label>Quick Endpoint Fill</label>
+                  <select id="quickHostSelect">
+                    <option value="">-- Select Target Device --</option>
+                    <option value="192.168.1.10">Public Web Server (192.168.1.10)</option>
+                    <option value="192.168.1.15">Mail Server (192.168.1.15)</option>
+                    <option value="192.168.1.20">Database Server (192.168.1.20)</option>
+                    <option value="192.168.1.30">File Server (192.168.1.30)</option>
+                    <option value="8.8.8.8">Public DNS (8.8.8.8)</option>
+                  </select>
+                </div>
+                <div class="form-group full">
+                  <label for="pktPayload">Payload / Description</label>
+                  <textarea id="pktPayload" rows="2" class="mono">GET /index.html HTTP/1.1</textarea>
+                </div>
+              </div>
+
+              <div style="margin-top:16px;display:flex;gap:10px;">
+                <button type="submit" class="btn btn-primary" style="flex:1;">Send Packet Through Firewall</button>
+              </div>
+            </form>
+
+            <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+              <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">
+                Preset Security Test Scenarios (Click to Load &amp; Test)
+              </div>
+              <div id="presetButtons" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;"></div>
+            </div>
+          </div>
+
+          <!-- Right: Inspection Result & Rule Trace -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Firewall &amp; IDS Inspection Result</span>
+              <span id="simResultBadge" class="badge badge-muted">Awaiting Packet</span>
+            </div>
+
+            <div id="simResultContainer">
+              <div style="padding:36px 20px;text-align:center;color:var(--text-muted);border:1px dashed var(--border);border-radius:10px;">
+                Submit a packet or click a preset scenario on the left to inspect how the firewall rule engine and IDS evaluate it.
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/simulator.js"></script>
+</body>
+</html>

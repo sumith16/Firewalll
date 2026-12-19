@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Dashboard — CyberShield SOC</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-wrapper">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <!-- 8 SOC KPIs across two clean 4-card rows -->
+        <section class="kpi-grid">
+          <div class="kpi-card cyan">
+            <div class="kpi-label">Total Packets Processed</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+            <div class="kpi-meta">Cumulative inspected frames</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Allowed Packets</div>
+            <div class="kpi-value" id="kpiAllowed" style="color:var(--green);">0</div>
+            <div class="kpi-meta">Permitted by rule policy</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-label">Blocked Packets</div>
+            <div class="kpi-value" id="kpiBlocked" style="color:var(--red);">0</div>
+            <div class="kpi-meta">Dropped at gateway</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Suspicious Packets</div>
+            <div class="kpi-value" id="kpiSuspicious" style="color:var(--orange);">0</div>
+            <div class="kpi-meta">Flagged by IDS heuristics</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Firewall Rules</div>
+            <div class="kpi-value" id="kpiRules">0</div>
+            <div class="kpi-meta">Enabled ACL entries</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-label">Detected Attacks</div>
+            <div class="kpi-value" id="kpiAttacks" style="color:var(--red);">0</div>
+            <div class="kpi-meta">High / Critical IDS alerts</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Blocked Source IPs</div>
+            <div class="kpi-value" id="kpiBlockedIps">0</div>
+            <div class="kpi-meta">Unique denied origins</div>
+          </div>
+          <div class="kpi-card green" id="kpiFwStatusCard">
+            <div class="kpi-label">Firewall Status</div>
+            <div class="kpi-value" id="kpiFwStatus" style="color:var(--green);">ACTIVE</div>
+            <div class="kpi-meta">Packet filtering engine</div>
+          </div>
+        </section>
+
+        <!-- Charts Row 1 -->
+        <section class="grid-3" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Allowed vs Blocked Traffic</span>
+              <span class="badge badge-info">Pie</span>
+            </div>
+            <div class="chart-box"><canvas id="chartAllowedBlocked"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Protocol Distribution (TCP / UDP / ICMP)</span>
+              <span class="badge badge-info">Bar</span>
+            </div>
+            <div class="chart-box"><canvas id="chartProtocols"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Risk-Level Distribution</span>
+              <span class="badge badge-suspicious">Donut</span>
+            </div>
+            <div class="chart-box"><canvas id="chartRisk"></canvas></div>
+          </div>
+        </section>
+
+        <!-- Charts Row 2 -->
+        <section class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Packets Processed Over Time</span>
+              <span class="badge badge-allowed">Live Stream</span>
+            </div>
+            <div class="chart-box"><canvas id="chartTimeline"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Top Blocked Source IP Addresses</span>
+              <span class="badge badge-blocked">Threats</span>
+            </div>
+            <div class="chart-box"><canvas id="chartTopBlocked"></canvas></div>
+          </div>
+        </section>
+
+        <!-- Recent Alerts & Recent Firewall Decisions -->
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Recent Security Alerts</span>
+              <a href="/logs.html" class="btn btn-outline btn-sm">View All Logs</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Severity</th>
+                    <th>Alert Type</th>
+                    <th>Source → Target</th>
+                  </tr>
+                </thead>
+                <tbody id="dashAlertsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Recent Firewall Decisions</span>
+              <a href="/topology.html" class="btn btn-outline btn-sm">Open Topology</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Packet</th>
+                    <th>Flow</th>
+                    <th>Proto</th>
+                    <th>Decision</th>
+                    <th>Matched Rule</th>
+                  </tr>
+                </thead>
+                <tbody id="dashDecisionsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

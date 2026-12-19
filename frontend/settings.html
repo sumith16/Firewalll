@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Settings — CyberShield SOC</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-wrapper">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <div class="grid-2" style="align-items:start;">
+          <!-- Core Engine & IDS Settings -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <span class="card-title">Firewall &amp; IDS Configuration</span>
+                <div class="card-subtitle">Control global filtering state, default policy, and anomaly detection thresholds.</div>
+              </div>
+            </div>
+
+            <form id="settingsForm">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="setFwEnabled">Firewall Engine</label>
+                  <select id="setFwEnabled" data-admin-only>
+                    <option value="true">ACTIVE (Enforce Rules)</option>
+                    <option value="false">INACTIVE (Bypass Mode)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="setDefaultPolicy">Default Unmatched Policy</label>
+                  <select id="setDefaultPolicy" data-admin-only>
+                    <option value="BLOCK">BLOCK (Default Deny)</option>
+                    <option value="ALLOW">ALLOW (Permissive)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="setLogging">Security Event Logging</label>
+                  <select id="setLogging" data-admin-only>
+                    <option value="true">ON (Persist to SQLite)</option>
+                    <option value="false">OFF</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="setSimSpeed">Default Simulation Speed</label>
+                  <select id="setSimSpeed" data-admin-only>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="attack">Attack Mode</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="setAlertThresh">Repeated Attempt Alert Threshold</label>
+                  <input type="number" id="setAlertThresh" min="2" max="500" data-admin-only />
+                </div>
+                <div class="form-group">
+                  <label for="setScanThresh">Port-Scan Detection Threshold (Ports/60s)</label>
+                  <input type="number" id="setScanThresh" min="2" max="500" data-admin-only />
+                </div>
+                <div class="form-group full">
+                  <label for="setPingThresh">ICMP Ping-Flood Threshold (Packets/30s)</label>
+                  <input type="number" id="setPingThresh" min="2" max="500" data-admin-only />
+                </div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <button type="submit" class="btn btn-primary" data-admin-only>Save Configuration</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- IP Blacklist & Whitelist Management -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title" style="color:var(--red);">IP Blacklist (Auto-Blocked by IDS)</span>
+              </div>
+              <form id="blacklistForm" style="display:flex;gap:8px;margin-bottom:12px;">
+                <input type="text" id="blIp" placeholder="IPv4 address (e.g. 203.0.113.99)" required data-admin-only />
+                <input type="text" id="blReason" placeholder="Reason..." data-admin-only />
+                <button type="submit" class="btn btn-danger btn-sm" data-admin-only>Block IP</button>
+              </form>
+              <div id="blacklistContainer"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title" style="color:var(--green);">IP Whitelist (Trusted Hosts)</span>
+              </div>
+              <form id="whitelistForm" style="display:flex;gap:8px;margin-bottom:12px;">
+                <input type="text" id="wlIp" placeholder="IPv4 address (e.g. 203.0.113.10)" required data-admin-only />
+                <input type="text" id="wlReason" placeholder="Reason..." data-admin-only />
+                <button type="submit" class="btn btn-success btn-sm" data-admin-only>Trust IP</button>
+              </form>
+              <div id="whitelistContainer"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const user = await SOC.initShell("System Settings & IP Lists");
+      if (!user) return;
+
+      async function loadSettings() {
+        const res = await SOC.api("/api/settings");
+        const s = res.data.settings || {};
+        document.getElementById("setFwEnabled").value = s.firewall_enabled || "true";
+        document.getElementById("setDefaultPolicy").value = s.default_policy || "BLOCK";
+        document.getElementById("setLogging").value = s.logging_enabled || "true";
+        document.getElementById("setSimSpeed").value = s.simulation_speed || "medium";
+        document.getElementById("setAlertThresh").value = s.alert_threshold || "5";
+        document.getElementById("setScanThresh").value = s.port_scan_threshold || "5";
+        document.getElementById("setPingThresh").value = s.ping_flood_threshold || "8";
+
+        const isAdmin = SOC.isAdmin();
+        const bl = res.data.blacklisted_ips || [];
+        document.getElementById("blacklistContainer").innerHTML =
+          bl
+            .map(
+              (item) => `
+            <div class="feed-item blocked" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span class="mono" style="font-weight:700;">${SOC.escapeHtml(item.ip_address)}</span>
+                <div style="font-size:11px;color:var(--text-secondary);">${SOC.escapeHtml(item.reason)}</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="window.__delList('blacklist', ${item.id})" ${isAdmin ? "" : "disabled"}>Remove</button>
+            </div>`
+            )
+            .join("") || `<div style="color:var(--text-muted);font-size:12px;">No blacklisted IPs.</div>`;
+
+        const wl = res.data.whitelisted_ips || [];
+        document.getElementById("whitelistContainer").innerHTML =
+          wl
+            .map(
+              (item) => `
+            <div class="feed-item allowed" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span class="mono" style="font-weight:700;">${SOC.escapeHtml(item.ip_address)}</span>
+                <div style="font-size:11px;color:var(--text-secondary);">${SOC.escapeHtml(item.reason)}</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="window.__delList('whitelist', ${item.id})" ${isAdmin ? "" : "disabled"}>Remove</button>
+            </div>`
+            )
+            .join("") || `<div style="color:var(--text-muted);font-size:12px;">No whitelisted IPs.</div>`;
+      }
+
+      window.__delList = async (kind, id) => {
+        try {
+          await SOC.api(`/api/${kind}/${id}`, { method: "DELETE" });
+          SOC.toast(`Removed from ${kind}.`, "info");
+          await loadSettings();
+        } catch (e) {
+          SOC.toast(e.message, "error");
+        }
+      };
+
+      document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await SOC.api("/api/settings", {
+            method: "PUT",
+            body: JSON.stringify({
+              firewall_enabled: document.getElementById("setFwEnabled").value,
+              default_policy: document.getElementById("setDefaultPolicy").value,
+              logging_enabled: document.getElementById("setLogging").value,
+              simulation_speed: document.getElementById("setSimSpeed").value,
+              alert_threshold: document.getElementById("setAlertThresh").value,
+              port_scan_threshold: document.getElementById("setScanThresh").value,
+              ping_flood_threshold: document.getElementById("setPingThresh").value,
+            }),
+          });
+          SOC.toast("Settings saved successfully.", "success");
+          SOC.refreshGlobalStatus();
+        } catch (err) {
+          SOC.toast(err.message, "error");
+        }
+      });
+
+      document.getElementById("blacklistForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await SOC.api("/api/blacklist", {
+            method: "POST",
+            body: JSON.stringify({
+              ip_address: document.getElementById("blIp").value.trim(),
+              reason: document.getElementById("blReason").value.trim() || "Manually blacklisted",
+            }),
+          });
+          document.getElementById("blIp").value = "";
+          document.getElementById("blReason").value = "";
+          SOC.toast("IP added to blacklist.", "success");
+          await loadSettings();
+        } catch (err) {
+          SOC.toast(err.message, "error");
+        }
+      });
+
+      document.getElementById("whitelistForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await SOC.api("/api/whitelist", {
+            method: "POST",
+            body: JSON.stringify({
+              ip_address: document.getElementById("wlIp").value.trim(),
+              reason: document.getElementById("wlReason").value.trim() || "Trusted host",
+            }),
+          });
+          document.getElementById("wlIp").value = "";
+          document.getElementById("wlReason").value = "";
+          SOC.toast("IP added to whitelist.", "success");
+          await loadSettings();
+        } catch (err) {
+          SOC.toast(err.message, "error");
+        }
+      });
+
+      await loadSettings();
+    });
+  </script>
+</body>
+</html>

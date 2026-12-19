@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firewall Rules Manager — CyberShield SOC</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-wrapper">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="toolbar" style="justify-content:space-between;margin-bottom:0;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="text" id="ruleSearch" class="search-input" placeholder="Search name, IP, description..." />
+              <select id="ruleActionFilter" style="width:auto;">
+                <option value="">All Actions</option>
+                <option value="ALLOW">ALLOW</option>
+                <option value="BLOCK">BLOCK</option>
+              </select>
+              <select id="ruleProtoFilter" style="width:auto;">
+                <option value="">All Protocols</option>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="ICMP">ICMP</option>
+                <option value="ANY">ANY</option>
+              </select>
+              <select id="ruleStatusFilter" style="width:auto;">
+                <option value="">All Status</option>
+                <option value="enabled">Enabled</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button id="addRuleBtn" class="btn btn-primary btn-sm" data-admin-only>+ Add Rule</button>
+              <button id="importRulesBtn" class="btn btn-outline btn-sm" data-admin-only>Import Rules</button>
+              <a href="/api/export/rules?format=json" class="btn btn-outline btn-sm">Export JSON</a>
+              <a href="/api/export/rules?format=csv" class="btn btn-outline btn-sm">Export CSV</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Ordered Access Control List (First-Match Policy)</span>
+              <div class="card-subtitle">Rules are evaluated top-to-bottom by priority. Unmatched packets fall through to Default Policy.</div>
+            </div>
+            <span id="ruleCountBadge" class="badge badge-info">0 Rules</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Priority</th>
+                  <th>Rule Name</th>
+                  <th>Action</th>
+                  <th>Source IP / CIDR</th>
+                  <th>Destination IP / CIDR</th>
+                  <th>Proto / Ports</th>
+                  <th>Dir</th>
+                  <th>Schedule</th>
+                  <th>Hits</th>
+                  <th>Status</th>
+                  <th>Controls</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add/Edit Rule Modal -->
+  <div id="ruleModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="ruleModalTitle">Add Firewall Rule</strong>
+        <button class="btn btn-outline btn-sm" id="closeRuleModalBtn">Close</button>
+      </div>
+      <form id="ruleForm">
+        <div class="modal-body">
+          <input type="hidden" id="ruleId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="ruleName">Rule Name *</label>
+              <input type="text" id="ruleName" placeholder="e.g. Allow HTTPS to Web Server" required />
+            </div>
+            <div class="form-group">
+              <label for="ruleAction">Action *</label>
+              <select id="ruleAction" required>
+                <option value="ALLOW">ALLOW</option>
+                <option value="BLOCK">BLOCK</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="ruleDesc">Description</label>
+              <input type="text" id="ruleDesc" placeholder="Purpose of this rule..." />
+            </div>
+            <div class="form-group">
+              <label for="ruleSrcIp">Source IP / CIDR / Keyword *</label>
+              <input type="text" id="ruleSrcIp" placeholder="ANY, EXTERNAL, 192.168.1.0/24, 45.33.32.156" required />
+            </div>
+            <div class="form-group">
+              <label for="ruleDstIp">Destination IP / CIDR / Keyword *</label>
+              <input type="text" id="ruleDstIp" placeholder="ANY, 192.168.1.10, 192.168.1.0/24" required />
+            </div>
+            <div class="form-group">
+              <label for="ruleProtocol">Protocol *</label>
+              <select id="ruleProtocol" required>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="ICMP">ICMP</option>
+                <option value="ANY">ANY</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ruleDirection">Direction *</label>
+              <select id="ruleDirection" required>
+                <option value="INBOUND">INBOUND</option>
+                <option value="OUTBOUND">OUTBOUND</option>
+                <option value="BOTH">BOTH</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ruleSrcPort">Source Port (or ANY / 80,443 / 1000-2000) *</label>
+              <input type="text" id="ruleSrcPort" value="ANY" required />
+            </div>
+            <div class="form-group">
+              <label for="ruleDstPort">Destination Port (or ANY / 80,443) *</label>
+              <input type="text" id="ruleDstPort" value="ANY" required />
+            </div>
+            <div class="form-group">
+              <label for="rulePriority">Priority Order *</label>
+              <input type="number" id="rulePriority" min="1" max="9999" value="1" required />
+            </div>
+            <div class="form-group">
+              <label for="ruleEnabled">Rule Status</label>
+              <select id="ruleEnabled">
+                <option value="1">Enabled</option>
+                <option value="0">Disabled</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ruleStartTime">Optional Time Window Start (HH:MM)</label>
+              <input type="time" id="ruleStartTime" />
+            </div>
+            <div class="form-group">
+              <label for="ruleEndTime">Optional Time Window End (HH:MM)</label>
+              <input type="time" id="ruleEndTime" />
+            </div>
+            <div class="form-group full">
+              <label for="rulePayloadKeywords">Optional Payload Keywords (comma-separated, e.g. DROP TABLE,&lt;script&gt;)</label>
+              <input type="text" id="rulePayloadKeywords" placeholder="Leave blank to match all payloads" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelRuleModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveRuleBtn">Save Rule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Rules Modal -->
+  <div id="importModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong>Import Firewall Rules (JSON or CSV)</strong>
+        <button class="btn btn-outline btn-sm" id="closeImportModalBtn">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="importFormat">Format</label>
+          <select id="importFormat">
+            <option value="json">JSON</option>
+            <option value="csv">CSV</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="importFileInput">Upload File (Optional)</label>
+          <input type="file" id="importFileInput" accept=".json,.csv" />
+        </div>
+        <div class="form-group">
+          <label for="importContent">Or Paste JSON / CSV Content</label>
+          <textarea id="importContent" rows="8" class="mono" placeholder='[{"name":"Allow Mail","action":"ALLOW","src_ip":"ANY","dst_ip":"192.168.1.15","protocol":"TCP","src_port":"ANY","dst_port":"25","direction":"INBOUND"}]'></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="cancelImportBtn">Cancel</button>
+        <button class="btn btn-primary" id="confirmImportBtn">Import Rules</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/rules.js"></script>
+</body>
+</html>

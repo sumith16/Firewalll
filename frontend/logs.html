@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logs &amp; Reports — CyberShield SOC</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+    <div class="main-wrapper">
+      <header id="topbar" class="topbar"></header>
+      <main class="page-content">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="toolbar" style="justify-content:space-between;margin-bottom:10px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="text" id="logSearch" class="search-input" placeholder="Search rule, payload, UID, reason..." />
+              <select id="logDecision" style="width:auto;">
+                <option value="">All Decisions</option>
+                <option value="ALLOWED">ALLOWED</option>
+                <option value="BLOCKED">BLOCKED</option>
+              </select>
+              <select id="logProtocol" style="width:auto;">
+                <option value="">All Protocols</option>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="ICMP">ICMP</option>
+              </select>
+              <select id="logRisk" style="width:auto;">
+                <option value="">All Risk Levels</option>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+              <input type="text" id="logIp" style="width:140px;" placeholder="Filter IP..." />
+              <input type="text" id="logPort" style="width:100px;" placeholder="Port..." />
+              <input type="text" id="logAttack" style="width:145px;" placeholder="Attack type..." />
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button id="exportCsvBtn" class="btn btn-outline btn-sm">Export Logs (CSV)</button>
+              <a href="/api/export/report?format=pdf" class="btn btn-primary btn-sm">Summary Report (PDF)</a>
+              <a href="/api/export/report?format=txt" class="btn btn-outline btn-sm">Summary Report (TXT)</a>
+              <button id="clearLogsBtn" class="btn btn-danger btn-sm" data-admin-only>Clear Logs</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <span class="card-title">Firewall Packet Inspection Logs</span>
+            <span id="logCountBadge" class="badge badge-info">0 Events</span>
+          </div>
+          <div class="table-wrap" style="max-height:430px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Packet ID</th>
+                  <th>Source IP:Port</th>
+                  <th>Dest IP:Port</th>
+                  <th>Proto</th>
+                  <th>Dir</th>
+                  <th>Size</th>
+                  <th>Decision</th>
+                  <th>Matched Rule</th>
+                  <th>Reason</th>
+                  <th>Risk</th>
+                  <th>Attack Type</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Intrusion Detection Security Alerts</span>
+            <span id="alertsCountBadge" class="badge badge-blocked">0 Alerts</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Severity</th>
+                  <th>Alert Type</th>
+                  <th>Source IP</th>
+                  <th>Target</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="alertsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/logs.js"></script>
+</body>
+</html>
